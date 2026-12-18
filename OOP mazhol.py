@@ -24,3 +24,4 @@ sam.deposit(100)
 
 sam.trancfer(10000, sara)
 sam.trancfer(100, sara)
+print("hii")
