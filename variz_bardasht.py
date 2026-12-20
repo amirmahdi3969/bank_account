@@ -2,10 +2,29 @@ from iranicart import *
 
 accounts = load_account()
 
-choice = 0
+# gozine hayi ke hesab lazem darand
+NEED_ACCOUNT = (1, 2, 3, 4, 6, 8)
+
+
+def pick_account(prompt):
+    """Hesab ra ba cart/esm migire. 0 = bargasht. Agar peyda nashod None."""
+    text = input(prompt).strip()
+    if text == "0":
+        return None
+    account = find_account(accounts, text)
+    if account is None:
+        print("hesab peyda nashod!")
+    return account
+
+
+def list_accounts():
+    for i, account in enumerate(accounts):
+        print(f"{i + 1}. {account.name}")
+
+
 if __name__ == "__main__":
     while True:
-        print("<<<welcome to iranicart bank>>>")
+        print("\n<<<welcome to iranicart bank>>>")
         print("===================================")
         print("1. your cart information")
         print("2. variz be hesab")
@@ -14,90 +33,135 @@ if __name__ == "__main__":
         print("5. creat new account")
         print("6. delete account")
         print("7. khoroj az hesab")
+        print("8. tarikhche tarakonesh ha")
         print("===================================")
-        choice = int(input("please choice your option: "))
+        choice = get_int("please choice your option: ", allow_back=False)
+
+        if choice < 1 or choice > 8:
+            print("gozine eshtebah ast!")
+            continue
+
+        if choice in NEED_ACCOUNT and not accounts:
+            print("khata: aval bayad account khod ra besazid! (gozine 5)")
+            continue
 
         if choice == 1:
-            print("<<<your accounts>>>") 
-            for i , account in enumerate(accounts):
-                print(f"{i+1}. {account.name}")
-
+            print("<<<your accounts>>>")
+            list_accounts()
             print("================================")
-            choice = int(input("witch account do you want to see?: "))
-
-            if 1 <= choice <= len(accounts):
-                accounts[choice - 1].show_mojodi()
-                save_accounts(accounts)
+            number = get_int("which account do you want to see? (0 = back): ")
+            if number is None:
+                continue
+            if 1 <= number <= len(accounts):
+                account = accounts[number - 1]
+                if ask_pin(account):
+                    account.show_mojodi()
             else:
                 print("choice a wrong number!!!")
-                    
 
         elif choice == 2:
             print("<<<variz be hesab>>>")
             print("====================")
-            idcart = (input("enter your idcart or name account: "))
-            amount = int(input("lotfan mablagh variz ro vared knid: "))
-            for account in accounts:
-                if str(account.idcart) == idcart or account.name.lower() == idcart.lower():
-                    account.variz(amount)
-                    save_accounts(accounts)
-            
+            account = pick_account("idcart ya esm account (0 = back): ")
+            if account is None:
+                continue
+            if not ask_pin(account):
+                continue
+            amount = get_amount("mablagh variz (0 = back): ")
+            if amount is None:
+                continue
+            if account.variz(amount):
+                save_accounts(accounts)
 
         elif choice == 3:
             print("<<<bardasht az hesab>>>")
             print("========================")
-            amount = int(input("lotfan mablagh bardasht ro vared knid: "))
-            idcart = (input("enter your idcart or name account: "))
-            for account in accounts:
-                if str(account.idcart) == idcart or account.name.lower() == idcart.lower():
-                    account.bardasht(amount)
-                    save_accounts(accounts)
-                     
+            account = pick_account("idcart ya esm account (0 = back): ")
+            if account is None:
+                continue
+            if not ask_pin(account):
+                continue
+            amount = get_amount("mablagh bardasht (0 = back): ")
+            if amount is None:
+                continue
+            if account.bardasht(amount):
+                save_accounts(accounts)
 
         elif choice == 4:
             print("<<<cart be cart>>>")
             print("===================")
-            idcart1 = (input("lotfan shomare cart khod ra vared knid: "))
-            idcart2 = (input("lotfan shomare cart maghsad ro vared knid: "))
-            amount = int(input("lotfan mablagh variz ro vared knid: "))
-            for account in accounts:
-                if str(account.idcart) == idcart1 or account.name.lower() == idcart1:
-                    for account2 in accounts:
-                        if str(account2.idcart) == idcart2 or account2.name.lower() == idcart2:
-                            account.cart_be_cart(account2, amount)
-                            save_accounts(accounts)
-                            print("...")
-                            print("cart be cart ba movafaghiat anjam shod.")
+            source = pick_account("cart/esm shoma (0 = back): ")
+            if source is None:
+                continue
+            if not ask_pin(source):
+                continue
+            target = pick_account("cart/esm maghsad (0 = back): ")
+            if target is None:
+                continue
+            amount = get_amount("mablagh (0 = back): ")
+            if amount is None:
+                continue
+            if source.cart_be_cart(target, amount):
+                save_accounts(accounts)
+                
+
         elif choice == 5:
-            new_account = input("esm account ra vared knid: ")
-            new_idcart = int(input("shomare cart ra vared knid: "))
-            new_acct = AccountBank(new_account, new_idcart, 0) 
-            accounts.append(new_acct)
+            print("<<<creat new account>>>")
+            print("=======================")
+            name = input("esm account (0 = back): ").strip()
+            if name == "0":
+                continue
+            if not name or "|" in name:
+                print("esm namotabar ast!")
+                continue
+            if find_account(accounts, name):
+                print("in esm ghablan sabt shode!")
+                continue
+
+            new_idcart = get_int("shomare cart (0 = back): ")
+            if new_idcart is None:
+                continue
+            if card_exists(accounts, new_idcart):
+                print("in shomare cart ghablan sabt shode!")
+                continue
+
+            pin = input("yek ramz 4 raghami entekhab konid: ").strip()
+            if not (pin.isdigit() and len(pin) == 4):
+                print("ramz bayad daghighan 4 raghām bashad!")
+                continue
+
+            accounts.append(AccountBank(name, new_idcart, 0, hash_pin(pin)))
             save_accounts(accounts)
             print("account created successfully.")
 
         elif choice == 6:
             print("<<<delete account>>>")
             print("=====================")
-            for i , account in enumerate(accounts):
-                print(f"{i+1}. {account.name}")
-            
-            account_id = int(input("enter account id(0 to back menu): "))
-    
-            if account_id == 0:
+            list_accounts()
+            account_id = get_int("enter account id (0 = back): ")
+            if account_id is None:
                 print("back>>>")
                 continue
-            
-            delete_account(accounts, account_id)
-            
-
+            if not (1 <= account_id <= len(accounts)):
+                print("account not found!!!")
+                continue
+            if not ask_pin(accounts[account_id - 1]):
+                continue
+            sure = input("aya motmaen hastid? (y/n): ")
+            if sure.lower() == "y":
+                delete_account(accounts, account_id)
 
         elif choice == 7:
             print("<<<khoroj az iranicart>>>")
-            choice = input("aya mikhaid az barname kharej shavid? (y/n): ")
-            if choice.lower() == "y":
+            answer = input("aya mikhaid az barname kharej shavid? (y/n): ")
+            if answer.lower() == "y":
                 print("<<<khoroj az barname>>>")
                 break
-            else:
-                continue
 
+        elif choice == 8:
+            print("<<<tarikhche>>>")
+            account = pick_account("idcart ya esm account (0 = back): ")
+            if account is None:
+                continue
+            if ask_pin(account):
+                show_history(account.idcart)
