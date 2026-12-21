@@ -32,8 +32,8 @@ if __name__ == "__main__":
         print("4. cart be cart")
         print("5. creat new account")
         print("6. delete account")
-        print("7. khoroj az hesab")
         print("8. tarikhche tarakonesh ha")
+        print("7. khoroj az hesab")
         print("===================================")
         choice = get_int("please choice your option: ", allow_back=False)
 
@@ -151,12 +151,6 @@ if __name__ == "__main__":
             if sure.lower() == "y":
                 delete_account(accounts, account_id)
 
-        elif choice == 7:
-            print("<<<khoroj az iranicart>>>")
-            answer = input("aya mikhaid az barname kharej shavid? (y/n): ")
-            if answer.lower() == "y":
-                print("<<<khoroj az barname>>>")
-                break
 
         elif choice == 8:
             print("<<<tarikhche>>>")
@@ -165,3 +159,11 @@ if __name__ == "__main__":
                 continue
             if ask_pin(account):
                 show_history(account.idcart)
+
+
+        elif choice == 7:
+            print("<<<khoroj az iranicart>>>")
+            answer = input("aya mikhaid az barname kharej shavid? (y/n): ")
+            if answer.lower() == "y":
+                print("<<<khoroj az barname>>>")
+                break
